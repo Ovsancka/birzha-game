@@ -551,10 +551,17 @@ function directionInfo(direction) {
   return { icon: '➖', text: 'Без изменения', css: 'neutral' };
 }
 
-function renderNewsItems(round, allowRemove = false, showImpact = true) {
-  if (!round.news?.length) return '<p class="muted">В сценарии пока нет новостей.</p>';
-  return round.news.slice().reverse().map(item => {
-    const stock = appState.stocks.find(asset => asset.id === item.stockId);
+function renderNewsItems(round, allowRemove = false, showImpact = false) {
+  const allNews = Array.isArray(round.news) ? round.news : [];
+  // Players receive only text-bearing public items, never the associated stock ID/name.
+  const visibleNews = showImpact
+    ? allNews
+    : allNews.filter(item => String(item?.text || '').trim().length > 0);
+  if (!visibleNews.length) return '<p class="muted">В сценарии пока нет новостей.</p>';
+
+  return visibleNews.slice().reverse().map(item => {
+    const text = String(item?.text || '').trim();
+    const stock = showImpact ? appState.stocks.find(asset => asset.id === item.stockId) : null;
     const isTarget = item.changeMode === 'target' && Number(item.targetPrice) > 0;
     const info = isTarget
       ? { icon: '🎯', text: 'Точная цена', css: 'neutral' }
@@ -567,15 +574,19 @@ function renderNewsItems(round, allowRemove = false, showImpact = true) {
       ? `<span class="tag ${info.css}">${info.icon} ${info.text}</span>
          <span class="tag impact-tag ${info.css}">${esc(effectLabel)}</span>
          <span class="tag">${stockLabel}</span>`
-      : `<span class="tag">${stockLabel}</span>`;
-    const removeButton = allowRemove
-      ? `<button class="btn btn-outline btn-sm btn-delete-news" data-action="delete-news" data-round="${esc(round.id)}" data-news="${esc(item.id)}" aria-label="Удалить новость">Удалить</button>`
       : '';
+    const removeButton = allowRemove
+      ? `<button class="btn btn-outline btn-sm btn-delete-news" data-action="delete-news" data-round="${esc(round.id)}" data-news="${esc(item.id)}" aria-label="Удалить запись">Удалить</button>`
+      : '';
+    const textMarkup = text
+      ? `<p class="news-text">${esc(text)}</p>`
+      : (showImpact ? '<p class="news-text muted">Скрытая корректировка цены — без текста для игроков.</p>' : '');
+
     return `
       <article class="scenario-news-item news-card ${showImpact ? info.css : ''}">
         <div class="scenario-news-copy">
-          <div class="news-head">${newsMeta}</div>
-          <p class="news-text">${esc(item.text)}</p>
+          ${newsMeta ? `<div class="news-head">${newsMeta}</div>` : ''}
+          ${textMarkup}
         </div>
         ${removeButton}
       </article>`;
@@ -595,12 +606,13 @@ function renderNews() {
     container.innerHTML = '<div class="card muted">Новости появятся здесь после публикации первого раунда. Подготовленные сценарии до публикации игрокам не показываются.</div>';
     return;
   }
-  if (!round.news?.length) {
+  const showImpact = session?.role === 'admin';
+  const visibleNews = (round.news || []).filter(item => showImpact || String(item?.text || '').trim().length > 0);
+  if (!visibleNews.length) {
     container.innerHTML = '<div class="card muted">В этом раунде новостей нет.</div>';
     return;
   }
-  const showImpact = session?.role === 'admin';
-  container.innerHTML = `<div class="card"><p class="muted">Раунд опубликован: ${dateTime(round.startedAt)}</p><div class="news-list">${renderNewsItems(round, false, showImpact)}</div></div>`;
+  container.innerHTML = `<div class="card"><p class="muted">Раунд опубликован: ${dateTime(round.startedAt)}</p><div class="news-list">${renderNewsItems({ ...round, news: visibleNews }, false, showImpact)}</div></div>`;
 }
 
 /* ---------- Портфель игрока ---------- */
@@ -720,17 +732,17 @@ function renderScenarioNewsEditor(round) {
           <p class="hint">Например: текущая цена 100, укажите здесь 382.</p></div>
       </div>
       <div class="form-full">
-        <label class="label" for="news-text-${esc(round.id)}">Текст новости</label>
-        <textarea class="textarea" id="news-text-${esc(round.id)}" name="text" maxlength="500" minlength="5" placeholder="Что произошло?" required></textarea>
+        <label class="label" for="news-text-${esc(round.id)}">Текст новости для игроков (необязательно)</label>
+        <textarea class="textarea" id="news-text-${esc(round.id)}" name="text" maxlength="500" placeholder="Можно оставить пустым, чтобы скрыть новость от игроков"></textarea>
       </div>
-      <p class="hint">Игроки увидят только этот текст. Не указывайте в нём направление роста/падения, проценты или целевую цену. Точная цена имеет приоритет; из нескольких целей применяется последняя.</p>
-      <button class="btn btn-primary btn-sm" type="submit" ${appState.stocks.length ? '' : 'disabled'}>Добавить новость в сценарий</button>
+      <p class="hint">Если текст пустой, ценовая корректировка останется только в админке и не появится у игроков в новостях. Если текст заполнен, игроки увидят его, но не увидят, к какой акции он относится. Не указывайте в тексте название компании, проценты или целевую цену.</p>
+      <button class="btn btn-primary btn-sm" type="submit" ${appState.stocks.length ? '' : 'disabled'}>Добавить изменение в сценарий</button>
     </form>`;
   return `
     <details class="scenario-editor">
-      <summary>Состав сценария · ${round.news.length} ${round.news.length === 1 ? 'новость' : 'новостей'}</summary>
+      <summary>Состав сценария · ${round.news.length} записей</summary>
       <div class="scenario-editor-body">
-        <div class="scenario-news-list">${renderNewsItems(round, true)}</div>
+        <div class="scenario-news-list">${renderNewsItems(round, true, true)}</div>
         ${newsForm}
       </div>
     </details>`;
@@ -744,7 +756,7 @@ function renderDraftRound(round, activeRound) {
         <div class="round-title-block">
           <h3>Раунд #${round.number} <span class="tag draft-tag">Черновик</span></h3>
           <p class="scenario-title">${esc(round.title)}</p>
-          <p class="muted">${round.news.length} новостей · ${round.durationMinutes ? `таймер ${round.durationMinutes} мин.` : 'завершение вручную'}</p>
+          <p class="muted">${round.news.length} записей · ${round.durationMinutes ? `таймер ${round.durationMinutes} мин.` : 'завершение вручную'}</p>
         </div>
         <div class="scenario-actions">
           <button class="btn btn-primary btn-sm" data-action="publish-round" data-round="${esc(round.id)}" ${locked || !appState.stocks.length ? 'disabled' : ''}>Опубликовать раунд #${round.number}</button>
@@ -766,8 +778,8 @@ function renderActiveRound(round) {
         </div>
         <button class="btn btn-danger" data-action="finish-round">Завершить раунд и применить изменения цен</button>
       </div>
-      <h4>Опубликованные новости</h4>
-      <div class="scenario-news-list">${renderNewsItems(round, false)}</div>
+      <h4>Опубликованные новости и корректировки цены</h4>
+      <div class="scenario-news-list">${renderNewsItems(round, false, true)}</div>
     </div>`;
 }
 
@@ -945,7 +957,7 @@ async function publishRound(roundId) {
   if (session?.role !== 'admin') return showToast('Требуются права администратора.', 'error');
   const round = appState.rounds.find(item => item.id === roundId);
   if (!round || round.status !== 'draft') return showToast('Черновик раунда не найден.', 'error');
-  if (!round.news.length) return showToast('Добавьте в сценарий хотя бы одну новость перед публикацией.', 'error');
+  if (!round.news.length) return showToast('Добавьте в сценарий хотя бы одну новость или корректировку цены перед публикацией.', 'error');
   try {
     await CloudGame.call('publishRound', { roundId });
     showToast(`Раунд #${round.number} «${round.title}» опубликован для всех игроков.`);
@@ -1020,7 +1032,9 @@ async function handleCreateNews(form) {
   const stockId = form.elements.stockId.value;
   if (!appState.stocks.some(stock => stock.id === stockId)) return showToast('Выберите существующую акцию.', 'error');
   const text = form.elements.text.value.trim();
-  if (text.length < 5 || text.length > 500) return showToast('Текст новости должен содержать 5–500 символов.', 'error');
+  if (text.length > 500 || (text.length > 0 && text.length < 5)) {
+    return showToast('Заполненный текст новости должен содержать 5–500 символов; поле можно оставить пустым.', 'error');
+  }
 
   const changeMode = form.elements.changeMode.value;
   const payload = { roundId, stockId, changeMode, text };
@@ -1043,7 +1057,7 @@ async function handleCreateNews(form) {
 
   try {
     await CloudGame.call('addNews', payload);
-    showToast(`Новость добавлена в черновик #${round.number}.`);
+    showToast(`Запись добавлена в черновик #${round.number}.`);
   } catch (error) {
     showToast(CloudGame.errorText(error), 'error');
   }
