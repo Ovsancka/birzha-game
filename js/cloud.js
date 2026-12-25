@@ -100,6 +100,16 @@
     game.publicRounds ||= {};
     game.adminData ||= { rounds: {} };
     game.adminData.rounds ||= {};
+    // Migrate legacy public records into the closed admin branch before scrubbing IDs.
+    Object.entries(game.publicRounds).forEach(([roundId, round]) => {
+      if (!round || !round.news) return;
+      const legacyNews = toArray(round.news);
+      if (!game.adminData.rounds[roundId] && legacyNews.some(item => item?.stockId)) {
+        game.adminData.rounds[roundId] = clone(round);
+      }
+      // Player-readable rounds contain only non-empty news text, never company IDs.
+      round.news = publicNews(round.news);
+    });
     game.players ||= {};
     game.nicknames ||= {};
     return game;
@@ -191,12 +201,13 @@
   }
 
   function publicNews(news) {
-    return toArray(news).map(item => ({
-      id: item.id,
-      stockId: item.stockId,
-      text: item.text,
-      createdAt: item.createdAt || null
-    }));
+    return toArray(news)
+      .filter(item => String(item?.text || '').trim().length > 0)
+      .map(item => ({
+        id: item.id,
+        text: String(item.text).trim(),
+        createdAt: item.createdAt || null
+      }));
   }
 
   function publicRoundFrom(round) {
@@ -383,7 +394,9 @@
     const stockId = String(data?.stockId || '');
     const text = String(data?.text || '').trim();
     const changeMode = data?.changeMode === 'target' ? 'target' : 'percent';
-    if (text.length < 5 || text.length > 500) throw makeError('invalid-argument', 'Текст новости должен содержать 5–500 символов.');
+    if (text.length > 500 || (text.length > 0 && text.length < 5)) {
+      throw makeError('invalid-argument', 'Заполненный текст новости должен содержать 5–500 символов; поле можно оставить пустым.');
+    }
     const newsId = makePushId(`game/draftRounds/${roundId}/news`);
 
     await transactAdminGame(game => {
@@ -560,8 +573,14 @@
       Object.values(game.draftRounds || {}).forEach(round => {
         round.news = toArray(round.news).filter(news => news.stockId !== stockId);
       });
-      if (active) active.news = toArray(active.news).filter(news => news.stockId !== stockId);
-      if (activePrivate) activePrivate.news = toArray(activePrivate.news).filter(news => news.stockId !== stockId);
+      if (activePrivate) {
+        const removedNewsIds = new Set(toArray(activePrivate.news).filter(news => news.stockId === stockId).map(news => news.id));
+        activePrivate.news = toArray(activePrivate.news).filter(news => news.stockId !== stockId);
+        if (active) active.news = toArray(active.news).filter(news => !removedNewsIds.has(news.id) && news.stockId !== stockId);
+      } else if (active) {
+        // Legacy public records may still contain stockId; new ones do not.
+        active.news = toArray(active.news).filter(news => news.stockId !== stockId);
+      }
       delete game.stocks[stockId];
       return { name: stock.name, refund: round2(refundTotal) };
     });
