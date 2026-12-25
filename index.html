@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Биржа — симулятор торгов</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">📈 БИРЖА</div>
+      <div class="header-info" id="headerInfo"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="cloudStatus" class="cloud-status hidden" role="status" aria-live="polite"></div>
+    <section id="authScreen" class="auth-screen">
+      <div class="hero">
+        <h1>Симулятор биржевой торговли</h1>
+      </div>
+
+      <div class="auth-grid">
+        <div class="card auth-card">
+          <h2>🎮 Играть как игрок</h2>
+          <p class="muted">Введите ник — регистрация мгновенная, без пароля.</p>
+          <label class="label" for="nicknameInput">Никнейм</label>
+          <input id="nicknameInput" class="input" type="text" placeholder="Например: Trader_01" maxlength="20" autocomplete="off">
+          <button id="playerLoginBtn" class="btn btn-primary btn-full">Войти / Зарегистрироваться</button>
+          <p class="hint">Профиль игрока закрепляется за этим браузером. На другом устройстве войдите в общую игру под новым ником.</p>
+        </div>
+
+        <div class="card auth-card">
+          <h2>🛠 Вход администратора</h2>
+          <p class="muted">Войдите по email и паролю Firebase, чтобы управлять общей игрой.</p>
+          <label class="label" for="adminEmailInput">Email администратора</label>
+          <input id="adminEmailInput" class="input" type="email" placeholder="admin@example.com" autocomplete="username">
+          <label class="label" for="adminPassInput">Пароль администратора</label>
+          <input id="adminPassInput" class="input" type="password" placeholder="Пароль" autocomplete="current-password">
+          <button id="adminLoginBtn" class="btn btn-dark btn-full">Войти как админ</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="appScreen" class="hidden">
+      <nav class="tabs" id="tabsNav">
+        <button class="tab active" data-view="market">📊 Рынок</button>
+        <button class="tab" data-view="charts">📈 Графики</button>
+        <button class="tab" data-view="news">📰 Новости</button>
+        <button class="tab" data-view="portfolio">💼 Портфель</button>
+        <button class="tab" data-view="history">🕘 История</button>
+        <button class="tab tab-admin hidden" data-view="admin" id="adminTab">🛠 Админка</button>
+      </nav>
+
+      <div class="status-bar card" id="statusBar"></div>
+
+      <div id="view-market" class="view">
+        <div class="section-head">
+          <h2>Акции</h2>
+          <span class="muted" id="marketHint"></span>
+        </div>
+        <div id="stocksList" class="stocks-grid"></div>
+      </div>
+
+      <div id="view-charts" class="view hidden">
+        <div class="section-head">
+          <h2>Графики акций</h2>
+          <span class="muted" id="chartSummary"></span>
+        </div>
+        <div id="stockChartContent"></div>
+      </div>
+
+      <div id="view-news" class="view hidden">
+        <div class="section-head">
+          <h2>Новости раунда</h2>
+          <span class="muted" id="newsRoundLabel"></span>
+        </div>
+        <div id="newsList" class="news-list"></div>
+      </div>
+
+      <div id="view-portfolio" class="view hidden">
+        <div class="section-head"><h2>Мой портфель</h2></div>
+        <div id="portfolioContent"></div>
+      </div>
+
+      <div id="view-history" class="view hidden">
+        <div class="section-head"><h2>История раундов и сделок</h2></div>
+        <div id="historyContent"></div>
+      </div>
+
+      <div id="view-admin" class="view hidden">
+        <div class="section-head"><h2>Панель администратора</h2></div>
+        <div id="adminContent"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Firebase — общий realtime backend и авторизация для GitHub Pages -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

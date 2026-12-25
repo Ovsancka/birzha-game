@@ -1,0 +1,440 @@
+/* ============================================================
+   БИРЖА — стили
+   Адаптивная вёрстка: десктоп + мобильные (breakpoints 900px / 600px)
+   ============================================================ */
+
+:root {
+  --bg: #0f172a;
+  --bg-soft: #f8fafc;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #16a34a;
+  --primary-dark: #15803d;
+  --danger: #dc2626;
+  --danger-dark: #b91c1c;
+  --dark: #1e293b;
+  --accent: #2563eb;
+  --warning: #d97706;
+  --radius: 14px;
+  --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg-soft);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* ---------- Шапка ---------- */
+.header {
+  background: var(--bg);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.logo {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.5px;
+}
+.header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.badge {
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 6px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.badge strong { color: #4ade80; }
+
+/* ---------- Контейнер ---------- */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+.hidden { display: none !important; }
+
+/* ---------- Карточки и формы ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+.muted { color: var(--muted); font-size: 14px; }
+.hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+
+.label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0 6px;
+  color: var(--dark);
+}
+.input, .select, .textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+  background: #fff;
+  color: var(--text);
+}
+.input:focus, .select:focus, .textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.textarea { min-height: 80px; resize: vertical; }
+
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-dark); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-dark); }
+.btn-dark { background: var(--dark); color: #fff; }
+.btn-dark:hover { background: #0f172a; }
+.btn-outline { background: #fff; border: 1px solid var(--border); color: var(--dark); }
+.btn-outline:hover { background: #f1f5f9; }
+.btn-full { width: 100%; margin-top: 14px; }
+.btn-sm { padding: 7px 12px; font-size: 13px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---------- Экран входа ---------- */
+.hero {
+  text-align: center;
+  padding: 28px 12px 8px;
+}
+.hero h1 { font-size: 34px; margin: 0 0 10px; }
+.hero p { max-width: 640px; margin: 0 auto; color: var(--muted); font-size: 17px; }
+.hero-badges {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.hero-badges span {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.auth-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.auth-card h2 { margin-top: 0; }
+.howto { margin-top: 16px; }
+.howto ol { margin: 8px 0 0 20px; padding: 0; }
+.howto li { margin: 6px 0; }
+
+/* ---------- Вкладки ---------- */
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 14px;
+}
+.tab {
+  border: 1px solid var(--border);
+  background: #fff;
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--dark);
+}
+.tab.active {
+  background: var(--bg);
+  color: #fff;
+  border-color: var(--bg);
+}
+.tab-admin { border-color: #fbbf24; background: #fffbeb; }
+
+.status-bar {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.status-item { font-size: 14px; }
+.status-item b { font-size: 18px; }
+.positive { color: var(--primary); }
+.negative { color: var(--danger); }
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0 12px;
+}
+.section-head h2 { margin: 0; font-size: 22px; }
+
+/* ---------- Сетка акций ---------- */
+.stocks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+.stock-card { display: flex; flex-direction: column; gap: 10px; }
+.stock-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.stock-title { font-size: 18px; margin-top: 0; }
+.stock-name.stock-title { margin-top: 0; }
+.stock-name { font-weight: 600; margin-top: 6px; }
+.price { font-size: 24px; font-weight: 800; }
+.price-change { font-size: 13px; font-weight: 700; }
+.chart-y-tick text, .chart-x-tick text { fill: #64748b; font: 10px system-ui, -apple-system, "Segoe UI", sans-serif; }
+.trade-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  align-items: end;
+}
+.trade-row .input { padding: 9px 10px; }
+.owned { font-size: 13px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 8px 10px; border-radius: 8px; }
+
+/* ---------- Новости ---------- */
+.news-list { display: flex; flex-direction: column; gap: 12px; }
+.news-card { border-left: 5px solid var(--border); }
+.news-card.up { border-left-color: var(--primary); }
+.news-card.down { border-left-color: var(--danger); }
+.news-card.neutral { border-left-color: #94a3b8; }
+.news-head {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.tag {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+}
+.tag.up { background: #dcfce7; color: #166534; }
+.tag.down { background: #fee2e2; color: #991b1b; }
+.tag.strong { background: #fef3c7; color: #92400e; }
+.news-text { margin: 6px 0; font-size: 15px; }
+
+/* ---------- Таблицы ---------- */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+/* ---------- Админка ---------- */
+.admin-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.admin-grid .card h3 { margin-top: 0; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.radio-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 8px 0; }
+.radio-row label { display: flex; gap: 6px; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.danger-zone { border-color: #fecaca; background: #fff7f7; }
+
+/* ---------- Тосты ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  background: var(--dark);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 100;
+  max-width: 90vw;
+  text-align: center;
+  font-weight: 600;
+}
+.toast.error { background: var(--danger); }
+.toast.success { background: var(--primary); }
+
+
+/* ---------- Вспомогательные макеты ---------- */
+.text-right { text-align: right; }
+.stack-gap > * + * { margin-top: 14px; }
+.round-card { margin-bottom: 12px; }
+.round-card summary { cursor: pointer; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.round-card h4 { margin: 12px 0 6px; }
+.portfolio-summary { margin-bottom: 14px; }
+
+/* ---------- Подвал ---------- */
+.footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 20px 16px 30px;
+}
+
+/* ---------- Адаптив: планшет ---------- */
+@media (max-width: 900px) {
+  .auth-grid, .admin-grid { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 28px; }
+}
+
+/* ---------- Адаптив: мобильный ---------- */
+@media (max-width: 600px) {
+  .container { padding: 14px 12px 30px; }
+  .hero h1 { font-size: 24px; }
+  .hero p { font-size: 15px; }
+  .tabs { gap: 6px; }
+  .tab { padding: 8px 12px; font-size: 13px; flex: 1 1 auto; text-align: center; }
+  .stocks-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .trade-row { grid-template-columns: 1fr; }
+  .trade-row .btn { width: 100%; }
+  .status-bar { flex-direction: column; align-items: flex-start; }
+  .price { font-size: 22px; }
+}
+
+/* ---------- Подготовленные сценарии раундов ---------- */
+.admin-intro { margin-bottom: 16px; border-left: 5px solid var(--accent); }
+.admin-quick-actions { margin-top: 12px; }
+.admin-section { margin-top: 22px; }
+.active-empty { margin-bottom: 14px; }
+.scenario-list { display: flex; flex-direction: column; gap: 12px; }
+.scenario-card { padding: 16px; }
+.round-admin-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+}
+.round-title-block { min-width: 0; }
+.round-title-block h3 { margin: 0 0 6px; }
+.scenario-title { margin: 0 0 4px; font-weight: 700; }
+.scenario-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.draft-tag { background: #fef3c7; color: #92400e; }
+.active-tag { background: #dcfce7; color: #166534; }
+.scenario-editor { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.scenario-editor > summary, .archive-card > summary { cursor: pointer; font-weight: 700; }
+.scenario-editor-body { padding-top: 12px; }
+.scenario-news-list, .archive-list { display: flex; flex-direction: column; gap: 10px; }
+.scenario-news-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--border);
+  border-radius: 10px;
+}
+.scenario-news-copy { flex: 1; min-width: 0; }
+.scenario-news-item .news-head { margin-bottom: 4px; }
+.scenario-news-item .news-text { margin: 4px 0 0; }
+.scenario-news-item.news-card.up { border-left-color: var(--primary); }
+.scenario-news-item.news-card.down { border-left-color: var(--danger); }
+.scenario-news-item.news-card.neutral { border-left-color: #94a3b8; }
+.tag.neutral { background: #f1f5f9; color: #475569; }
+.impact-tag { font-size: 13px; }
+.impact-tag.up { background: #dcfce7; color: #166534; }
+.impact-tag.down { background: #fee2e2; color: #991b1b; }
+.impact-tag.neutral { background: #f1f5f9; color: #475569; }
+.create-news-form { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.create-news-form .form-row { align-items: start; }
+.create-news-form textarea { min-height: 90px; }
+.btn-delete { color: var(--danger-dark); border-color: #fecaca; }
+.btn-delete:hover { background: #fff1f2; }
+.btn-delete-news { flex: 0 0 auto; }
+.active-round-panel { margin-bottom: 14px; border-color: #86efac; }
+.active-round-panel h4 { margin: 16px 0 8px; }
+.archive-card { margin-top: 14px; }
+.archive-list { margin-top: 12px; }
+.archive-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--border); }
+
+@media (max-width: 700px) {
+  .round-admin-head { flex-direction: column; }
+  .scenario-actions { width: 100%; justify-content: stretch; }
+  .scenario-actions .btn { flex: 1 1 180px; }
+  .scenario-news-item { flex-direction: column; }
+  .btn-delete-news { align-self: flex-end; }
+}
+
+/* Полноширинное поле текста под настройками влияния новости. */
+.form-full { margin-top: 4px; }
+.form-full .textarea { min-height: 88px; }
+
+
+/* ---------- Общий график всех акций на отдельной вкладке ---------- */
+.combined-chart-card { padding: 18px; }
+.combined-chart-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.combined-chart-title b { font-size: 17px; }
+.combined-chart-scroll { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+.combined-chart-svg { display: block; width: 100%; min-width: 680px; height: auto; aspect-ratio: 960 / 500; }
+.combined-chart-svg .chart-y-tick text, .combined-chart-svg .chart-x-tick text { font-size: 12px; }
+.chart-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 8px; margin-top: 14px; }
+.chart-legend-item { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; font-size: 13px; }
+.chart-legend-dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; background: var(--series-color); }
+.chart-legend-name { flex: 1; overflow-wrap: anywhere; }
+.chart-legend-item b { white-space: nowrap; }
+
+/* ---------- Статус общей облачной игры ---------- */
+.cloud-status {
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.cloud-status.success { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
+.cloud-status.error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }

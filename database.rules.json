@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "game": {
+      ".read": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'",
+      ".write": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'",
+      "meta": {
+        ".read": "auth != null"
+      },
+      "stocks": {
+        ".read": "auth != null"
+      },
+      "publicRounds": {
+        ".read": "auth != null"
+      },
+      "draftRounds": {
+        ".read": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'"
+      },
+      "adminData": {
+        ".read": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'"
+      },
+      "players": {
+        ".read": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'",
+        ".write": "auth != null && auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2'",
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2')",
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2')",
+          ".validate": "newData.hasChildren(['id', 'nickname', 'nicknameKey', 'balance']) && newData.child('id').val() === $uid && newData.child('nickname').isString() && newData.child('nickname').val().length >= 2 && newData.child('nickname').val().length <= 20 && newData.child('nicknameKey').isString() && root.child('game/nicknames').child(newData.child('nicknameKey').val()).val() === $uid && newData.child('balance').isNumber() && newData.child('balance').val() >= 0"
+        }
+      },
+      "nicknames": {
+        ".read": "auth != null",
+        "$nicknameKey": {
+          ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && newData.val() === auth.uid))",
+          ".validate": "newData.isString() && (newData.val() === auth.uid || (auth.uid === 'LmQK9poqj2PJ7YhiDq9E25X8FsM2' && data.exists() && data.val() === newData.val()))"
+        }
+      }
+    }
+  }
+}
