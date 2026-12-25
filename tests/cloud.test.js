@@ -48,12 +48,16 @@ const fakeDatabase = {
         listeners.set(path, (listeners.get(path) || []).filter(item => item !== callback));
       },
       async once() { return { val: () => copy(readPath(path)) }; },
+      async get() { return { val: () => copy(readPath(path)) }; },
       async set(value) { writePath(path, value); },
       async update(values) {
         for (const [childPath, value] of Object.entries(values)) writePath(childPath, value);
       },
       async transaction(updater) {
-        const proposed = updater(copy(readPath(path)));
+        // Simulate RTDB's cold-cache root transaction. Admin transactions must
+        // keep a complete /game value listener active before entering update().
+        const coldRoot = path === 'game' && !(listeners.get(path) || []).length;
+        const proposed = updater(copy(coldRoot ? null : readPath(path)));
         if (proposed === undefined) return { committed: false, snapshot: { val: () => copy(readPath(path)) } };
         writePath(path, proposed);
         return { committed: true, snapshot: { val: () => copy(readPath(path)) } };
@@ -113,7 +117,14 @@ async function run() {
   const stockId = Object.keys(root.game.stocks)[0];
   await cloud.call('createScenario', { number: 1, title: 'Точный результат', durationMinutes: 0 });
   const round1 = Object.keys(root.game.draftRounds)[0];
-  await cloud.call('addNews', { roundId: round1, stockId, changeMode: 'percent', direction: 'down', percent: 40, text: 'Производство временно сокращено.' });
+  // Simulate a legacy record where the saved `id` differs from the RTDB child key.
+  root.game.draftRounds[round1].id = 'legacy-round-id';
+  let legacyRoundState;
+  const stopLegacyRoundWatch = cloud.watchState({ role: 'admin', playerId: 'admin-uid' }, state => { legacyRoundState = state; });
+  assert.equal(legacyRoundState.rounds.find(round => round.number === 1).id, round1, 'RTDB child key is canonical round ID');
+  stopLegacyRoundWatch();
+  await cloud.call('addNews', { roundId: 'legacy-round-id', stockId, changeMode: 'percent', direction: 'down', percent: 40, text: 'Производство временно сокращено.' });
+  assert.equal(root.game.draftRounds[round1].id, round1, 'legacy round IDs are normalized after editing');
   await cloud.call('addNews', { roundId: round1, stockId, changeMode: 'target', targetPrice: 150, text: 'Компания получила новый заказ.' });
   await cloud.call('addNews', { roundId: round1, stockId, changeMode: 'target', targetPrice: 155, text: 'Руководство пересмотрело прогноз.' });
   await cloud.call('publishRound', { roundId: round1 });
