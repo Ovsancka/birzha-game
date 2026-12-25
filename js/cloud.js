@@ -56,7 +56,16 @@
   function toArray(value) {
     if (Array.isArray(value)) return value;
     if (!value || typeof value !== 'object') return [];
-    return Object.entries(value).map(([key, item]) => ({ ...item, id: item?.id || key }));
+    // Для Firebase-словарей ключ узла — канонический ID.
+    return Object.entries(value).map(([key, item]) => ({ ...item, id: key }));
+  }
+
+  function findDraftEntry(draftRounds, requestedId) {
+    const id = String(requestedId || '');
+    const entries = Object.entries(draftRounds || {});
+    return entries.find(([key]) => key === id)
+      || entries.find(([, round]) => String(round?.id || '') === id)
+      || null;
   }
 
   function normalizeNickname(value) {
@@ -369,8 +378,10 @@
     const newsId = makePushId(`game/draftRounds/${roundId}/news`);
 
     await transactAdminGame(game => {
-      const round = game.draftRounds?.[roundId];
-      if (!round) throw makeError('not-found', 'Черновик раунда не найден.');
+      const draftEntry = findDraftEntry(game.draftRounds, roundId);
+      if (!draftEntry) throw makeError('not-found', 'Черновик раунда не найден.');
+      const [storedRoundId, round] = draftEntry;
+      round.id = storedRoundId;
       if (!game.stocks?.[stockId]) throw makeError('not-found', 'Акция не найдена.');
       let news;
       if (changeMode === 'target') {
@@ -404,8 +415,10 @@
     const roundId = String(data?.roundId || '');
     const newsId = String(data?.newsId || '');
     await transactAdminGame(game => {
-      const round = game.draftRounds?.[roundId];
-      if (!round) throw makeError('not-found', 'Черновик раунда не найден.');
+      const draftEntry = findDraftEntry(game.draftRounds, roundId);
+      if (!draftEntry) throw makeError('not-found', 'Черновик раунда не найден.');
+      const [storedRoundId, round] = draftEntry;
+      round.id = storedRoundId;
       round.news = toArray(round.news).filter(news => news.id !== newsId);
     });
     return { ok: true };
@@ -415,8 +428,9 @@
     requireAdmin();
     const roundId = String(data?.roundId || '');
     await transactAdminGame(game => {
-      if (!game.draftRounds?.[roundId]) throw makeError('not-found', 'Черновик не найден.');
-      delete game.draftRounds[roundId];
+      const draftEntry = findDraftEntry(game.draftRounds, roundId);
+      if (!draftEntry) throw makeError('not-found', 'Черновик не найден.');
+      delete game.draftRounds[draftEntry[0]];
     });
     return { ok: true };
   }
@@ -428,8 +442,10 @@
       ensureGameShape(game);
       const activeId = game.meta.currentRoundId;
       if (activeId && game.publicRounds[activeId]?.status === 'active') throw makeError('failed-precondition', 'Сначала завершите активный раунд.');
-      const round = game.draftRounds?.[roundId];
-      if (!round) throw makeError('not-found', 'Черновик раунда не найден.');
+      const draftEntry = findDraftEntry(game.draftRounds, roundId);
+      if (!draftEntry) throw makeError('not-found', 'Черновик раунда не найден.');
+      const [storedRoundId, round] = draftEntry;
+      round.id = storedRoundId;
       if (!toArray(round.news).length) throw makeError('failed-precondition', 'Добавьте хотя бы одну новость перед публикацией.');
       if (!Object.keys(game.stocks || {}).length) throw makeError('failed-precondition', 'Сначала создайте хотя бы одну акцию.');
       if (toArray(round.news).some(news => !game.stocks[news.stockId])) throw makeError('failed-precondition', 'В сценарии есть новость для удалённой акции.');
@@ -442,10 +458,10 @@
       round.endsAt = Number(round.durationMinutes) > 0
         ? new Date(now.getTime() + Number(round.durationMinutes) * 60 * 1000).toISOString()
         : null;
-      game.adminData.rounds[roundId] = clone(round);
-      game.publicRounds[roundId] = publicRoundFrom(round);
-      delete game.draftRounds[roundId];
-      game.meta.currentRoundId = roundId;
+      game.adminData.rounds[storedRoundId] = clone(round);
+      game.publicRounds[storedRoundId] = publicRoundFrom(round);
+      delete game.draftRounds[storedRoundId];
+      game.meta.currentRoundId = storedRoundId;
     });
     return { ok: true };
   }
