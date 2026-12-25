@@ -391,11 +391,15 @@
   async function addNews(data) {
     requireAdmin();
     const roundId = String(data?.roundId || '');
+    const newsType = data?.newsType === 'general' ? 'general' : 'stock';
     const stockId = String(data?.stockId || '');
     const text = String(data?.text || '').trim();
     const changeMode = data?.changeMode === 'target' ? 'target' : 'percent';
     if (text.length > 500 || (text.length > 0 && text.length < 5)) {
-      throw makeError('invalid-argument', 'Заполненный текст новости должен содержать 5–500 символов; поле можно оставить пустым.');
+      throw makeError('invalid-argument', 'Заполненный текст новости должен содержать 5–500 символов; поле можно оставить пустым только для корректировки цены акции.');
+    }
+    if (newsType === 'general' && !text) {
+      throw makeError('invalid-argument', 'У общей новости должен быть текст длиной 5–500 символов.');
     }
     const newsId = makePushId(`game/draftRounds/${roundId}/news`);
 
@@ -404,27 +408,31 @@
       if (!draftEntry) throw makeError('not-found', 'Черновик раунда не найден.');
       const [storedRoundId, round] = draftEntry;
       round.id = storedRoundId;
-      if (!game.stocks?.[stockId]) throw makeError('not-found', 'Акция не найдена.');
       let news;
-      if (changeMode === 'target') {
-        const targetPrice = Number(data?.targetPrice);
-        if (!Number.isFinite(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000000) {
-          throw makeError('invalid-argument', 'Точная цена должна быть от 0,01 до 1 000 000 000.');
-        }
-        news = { id: newsId, stockId, direction: 'target', changeMode: 'target', targetPrice: round2(targetPrice), changePct: 0, text, createdAt: new Date().toISOString() };
+      if (newsType === 'general') {
+        news = { id: newsId, newsType: 'general', text, createdAt: new Date().toISOString() };
       } else {
-        const direction = data?.direction;
-        const percent = Number(data?.percent);
-        if (!['up', 'down', 'neutral'].includes(direction)) throw makeError('invalid-argument', 'Выберите направление изменения цены.');
-        if (!Number.isFinite(percent) || percent < 0 || percent > 100 || (direction !== 'neutral' && percent <= 0)) {
-          throw makeError('invalid-argument', 'Процент должен быть от 0 до 100; для роста/падения — больше 0.');
+        if (!game.stocks?.[stockId]) throw makeError('not-found', 'Акция не найдена.');
+        if (changeMode === 'target') {
+          const targetPrice = Number(data?.targetPrice);
+          if (!Number.isFinite(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000000) {
+            throw makeError('invalid-argument', 'Точная цена должна быть от 0,01 до 1 000 000 000.');
+          }
+          news = { id: newsId, stockId, direction: 'target', changeMode: 'target', targetPrice: round2(targetPrice), changePct: 0, text, createdAt: new Date().toISOString() };
+        } else {
+          const direction = data?.direction;
+          const percent = Number(data?.percent);
+          if (!['up', 'down', 'neutral'].includes(direction)) throw makeError('invalid-argument', 'Выберите направление изменения цены.');
+          if (!Number.isFinite(percent) || percent < 0 || percent > 100 || (direction !== 'neutral' && percent <= 0)) {
+            throw makeError('invalid-argument', 'Процент должен быть от 0 до 100; для роста/падения — больше 0.');
+          }
+          const magnitude = direction === 'neutral' ? 0 : round2(percent);
+          news = {
+            id: newsId, stockId, direction, changeMode: 'percent',
+            changePct: direction === 'up' ? magnitude : direction === 'down' ? -magnitude : 0,
+            text, createdAt: new Date().toISOString()
+          };
         }
-        const magnitude = direction === 'neutral' ? 0 : round2(percent);
-        news = {
-          id: newsId, stockId, direction, changeMode: 'percent',
-          changePct: direction === 'up' ? magnitude : direction === 'down' ? -magnitude : 0,
-          text, createdAt: new Date().toISOString()
-        };
       }
       round.news = toArray(round.news);
       round.news.push(news);
@@ -470,7 +478,7 @@
       round.id = storedRoundId;
       if (!toArray(round.news).length) throw makeError('failed-precondition', 'Добавьте хотя бы одну новость перед публикацией.');
       if (!Object.keys(game.stocks || {}).length) throw makeError('failed-precondition', 'Сначала создайте хотя бы одну акцию.');
-      if (toArray(round.news).some(news => !game.stocks[news.stockId])) throw makeError('failed-precondition', 'В сценарии есть новость для удалённой акции.');
+      if (toArray(round.news).some(news => news.newsType !== 'general' && !game.stocks[news.stockId])) throw makeError('failed-precondition', 'В сценарии есть новость для удалённой акции.');
 
       const now = new Date();
       round.status = 'active';
