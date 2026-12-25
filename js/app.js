@@ -561,7 +561,8 @@ function renderNewsItems(round, allowRemove = false, showImpact = false) {
 
   return visibleNews.slice().reverse().map(item => {
     const text = String(item?.text || '').trim();
-    const stock = showImpact ? appState.stocks.find(asset => asset.id === item.stockId) : null;
+    const isGeneral = item?.newsType === 'general';
+    const stock = showImpact && !isGeneral ? appState.stocks.find(asset => asset.id === item.stockId) : null;
     const isTarget = item.changeMode === 'target' && Number(item.targetPrice) > 0;
     const info = isTarget
       ? { icon: '🎯', text: 'Точная цена', css: 'neutral' }
@@ -571,9 +572,11 @@ function renderNewsItems(round, allowRemove = false, showImpact = false) {
       : signedPercent(Number(item.changePct) || 0);
     const stockLabel = stock ? esc(stock.name) : 'Акция удалена';
     const newsMeta = showImpact
-      ? `<span class="tag ${info.css}">${info.icon} ${info.text}</span>
-         <span class="tag impact-tag ${info.css}">${esc(effectLabel)}</span>
-         <span class="tag">${stockLabel}</span>`
+      ? isGeneral
+        ? '<span class="tag">Общая новость · без влияния на акции</span>'
+        : `<span class="tag ${info.css}">${info.icon} ${info.text}</span>
+           <span class="tag impact-tag ${info.css}">${esc(effectLabel)}</span>
+           <span class="tag">${stockLabel}</span>`
       : '';
     const removeButton = allowRemove
       ? `<button class="btn btn-outline btn-sm btn-delete-news" data-action="delete-news" data-round="${esc(round.id)}" data-news="${esc(item.id)}" aria-label="Удалить запись">Удалить</button>`
@@ -583,7 +586,7 @@ function renderNewsItems(round, allowRemove = false, showImpact = false) {
       : (showImpact ? '<p class="news-text muted">Скрытая корректировка цены — без текста для игроков.</p>' : '');
 
     return `
-      <article class="scenario-news-item news-card ${showImpact ? info.css : ''}">
+      <article class="scenario-news-item news-card ${showImpact && !isGeneral ? info.css : ''}">
         <div class="scenario-news-copy">
           ${newsMeta ? `<div class="news-head">${newsMeta}</div>` : ''}
           ${textMarkup}
@@ -706,37 +709,47 @@ function renderScenarioNewsEditor(round) {
   ).join('');
   const newsForm = `
     <form class="create-news-form" data-form="create-news" data-round="${esc(round.id)}">
-      <div class="form-row">
-        <div><label class="label" for="news-stock-${esc(round.id)}">Акция</label>
-          <select class="select" id="news-stock-${esc(round.id)}" name="stockId" required>${stockOptions || '<option value="">Сначала создайте акцию</option>'}</select></div>
-        <div><label class="label" for="news-mode-${esc(round.id)}">Способ изменения цены</label>
-          <select class="select" id="news-mode-${esc(round.id)}" name="changeMode" data-change-mode>
-            <option value="percent">Изменить на процент</option>
-            <option value="target">Установить точную цену</option>
-          </select></div>
+      <div class="form-full">
+        <label class="label" for="news-type-${esc(round.id)}">Тип записи</label>
+        <select class="select" id="news-type-${esc(round.id)}" name="newsType" data-news-type>
+          <option value="stock">Новость или корректировка цены акции</option>
+          <option value="general">Общая новость без привязки к акции</option>
+        </select>
       </div>
-      <div class="form-row" data-percent-fields>
-        <div><label class="label" for="news-direction-${esc(round.id)}">Направление</label>
-          <select class="select" id="news-direction-${esc(round.id)}" name="direction" data-direction-select>
-            <option value="up">📈 Рост</option>
-            <option value="down">📉 Падение</option>
-            <option value="neutral">➖ Без изменения</option>
-          </select></div>
-        <div><label class="label" for="news-percent-${esc(round.id)}">Изменение, %</label>
-          <input class="input" id="news-percent-${esc(round.id)}" name="percent" type="number" min="0" max="100" step="0.1" value="10" data-impact-input required>
-          <p class="hint">Например, рост на 12,5%.</p></div>
-      </div>
-      <div class="form-row hidden" data-target-fields>
-        <div><label class="label" for="news-target-${esc(round.id)}">Цена после завершения раунда</label>
-          <input class="input" id="news-target-${esc(round.id)}" name="targetPrice" type="number" min="0.01" max="1000000000" step="0.01" placeholder="382" data-target-price disabled required>
-          <p class="hint">Например: текущая цена 100, укажите здесь 382.</p></div>
+      <div data-stock-fields>
+        <div class="form-row">
+          <div><label class="label" for="news-stock-${esc(round.id)}">Акция</label>
+            <select class="select" id="news-stock-${esc(round.id)}" name="stockId" required>${stockOptions || '<option value="">Сначала создайте акцию</option>'}</select></div>
+          <div><label class="label" for="news-mode-${esc(round.id)}">Способ изменения цены</label>
+            <select class="select" id="news-mode-${esc(round.id)}" name="changeMode" data-change-mode>
+              <option value="percent">Изменить на процент</option>
+              <option value="target">Установить точную цену</option>
+            </select></div>
+        </div>
+        <div class="form-row" data-percent-fields>
+          <div><label class="label" for="news-direction-${esc(round.id)}">Направление</label>
+            <select class="select" id="news-direction-${esc(round.id)}" name="direction" data-direction-select>
+              <option value="up">📈 Рост</option>
+              <option value="down">📉 Падение</option>
+              <option value="neutral">➖ Без изменения</option>
+            </select></div>
+          <div><label class="label" for="news-percent-${esc(round.id)}">Изменение, %</label>
+            <input class="input" id="news-percent-${esc(round.id)}" name="percent" type="number" min="0" max="100" step="0.1" value="10" data-impact-input required>
+            <p class="hint">Например, рост на 12,5%.</p></div>
+        </div>
+        <div class="form-row hidden" data-target-fields>
+          <div><label class="label" for="news-target-${esc(round.id)}">Цена после завершения раунда</label>
+            <input class="input" id="news-target-${esc(round.id)}" name="targetPrice" type="number" min="0.01" max="1000000000" step="0.01" placeholder="382" data-target-price disabled required>
+            <p class="hint">Например: текущая цена 100, укажите здесь 382.</p></div>
+        </div>
       </div>
       <div class="form-full">
-        <label class="label" for="news-text-${esc(round.id)}">Текст новости для игроков (необязательно)</label>
-        <textarea class="textarea" id="news-text-${esc(round.id)}" name="text" maxlength="500" placeholder="Можно оставить пустым, чтобы скрыть новость от игроков"></textarea>
+        <label class="label" for="news-text-${esc(round.id)}">Текст для игроков</label>
+        <textarea class="textarea" id="news-text-${esc(round.id)}" name="text" maxlength="500" placeholder="Введите текст общей новости или оставьте пустым для скрытой корректировки цены"></textarea>
       </div>
-      <p class="hint">Если текст пустой, ценовая корректировка останется только в админке и не появится у игроков в новостях. Если текст заполнен, игроки увидят его, но не увидят, к какой акции он относится. Не указывайте в тексте название компании, проценты или целевую цену.</p>
-      <button class="btn btn-primary btn-sm" type="submit" ${appState.stocks.length ? '' : 'disabled'}>Добавить изменение в сценарий</button>
+      <p class="hint" data-stock-news-help>Для записи по акции текст необязателен: пустая корректировка останется скрытой от игроков. Если добавить текст, игроки увидят его без названия акции.</p>
+      <p class="hint hidden" data-general-news-help>Общая новость видна игрокам, не привязана к акции и не меняет цены. Укажите текст длиной 5–500 символов.</p>
+      <button class="btn btn-primary btn-sm" type="submit" ${appState.stocks.length ? '' : 'disabled'}>Добавить запись в сценарий</button>
     </form>`;
   return `
     <details class="scenario-editor">
@@ -1029,35 +1042,44 @@ async function handleCreateNews(form) {
   const roundId = form.dataset.round;
   const round = appState.rounds.find(item => item.id === roundId && item.status === 'draft');
   if (!round) return showToast('Редактировать можно только черновик.', 'error');
-  const stockId = form.elements.stockId.value;
-  if (!appState.stocks.some(stock => stock.id === stockId)) return showToast('Выберите существующую акцию.', 'error');
+  const newsType = form.elements.newsType.value === 'general' ? 'general' : 'stock';
   const text = form.elements.text.value.trim();
   if (text.length > 500 || (text.length > 0 && text.length < 5)) {
-    return showToast('Заполненный текст новости должен содержать 5–500 символов; поле можно оставить пустым.', 'error');
+    return showToast('Заполненный текст новости должен содержать 5–500 символов.', 'error');
   }
 
-  const changeMode = form.elements.changeMode.value;
-  const payload = { roundId, stockId, changeMode, text };
-  if (changeMode === 'target') {
-    const targetPrice = Number(form.elements.targetPrice.value);
-    if (!Number.isFinite(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000000) {
-      return showToast('Точная цена должна быть от 0,01 до 1 000 000 000.', 'error');
-    }
-    payload.targetPrice = round2(targetPrice);
+  const payload = { roundId, newsType, text };
+  if (newsType === 'general') {
+    if (!text) return showToast('Для общей новости укажите текст длиной 5–500 символов.', 'error');
   } else {
-    const direction = form.elements.direction.value;
-    const percent = Number(form.elements.percent.value);
-    if (!['up', 'down', 'neutral'].includes(direction)) return showToast('Выберите направление влияния.', 'error');
-    if (!Number.isFinite(percent) || percent < 0 || percent > 100 || (direction !== 'neutral' && percent <= 0)) {
-      return showToast('Процент должен быть от 0 до 100; для роста/падения — больше 0.', 'error');
+    const stockId = form.elements.stockId.value;
+    if (!appState.stocks.some(stock => stock.id === stockId)) return showToast('Выберите существующую акцию.', 'error');
+    payload.stockId = stockId;
+    const changeMode = form.elements.changeMode.value;
+    payload.changeMode = changeMode;
+    if (changeMode === 'target') {
+      const targetPrice = Number(form.elements.targetPrice.value);
+      if (!Number.isFinite(targetPrice) || targetPrice < 0.01 || targetPrice > 1000000000) {
+        return showToast('Точная цена должна быть от 0,01 до 1 000 000 000.', 'error');
+      }
+      payload.targetPrice = round2(targetPrice);
+    } else {
+      const direction = form.elements.direction.value;
+      const percent = Number(form.elements.percent.value);
+      if (!['up', 'down', 'neutral'].includes(direction)) return showToast('Выберите направление влияния.', 'error');
+      if (!Number.isFinite(percent) || percent < 0 || percent > 100 || (direction !== 'neutral' && percent <= 0)) {
+        return showToast('Процент должен быть от 0 до 100; для роста/падения — больше 0.', 'error');
+      }
+      payload.direction = direction;
+      payload.percent = direction === 'neutral' ? 0 : round2(percent);
     }
-    payload.direction = direction;
-    payload.percent = direction === 'neutral' ? 0 : round2(percent);
   }
 
   try {
     await CloudGame.call('addNews', payload);
-    showToast(`Запись добавлена в черновик #${round.number}.`);
+    showToast(newsType === 'general'
+      ? `Общая новость добавлена в черновик #${round.number}.`
+      : `Запись добавлена в черновик #${round.number}.`);
   } catch (error) {
     showToast(CloudGame.errorText(error), 'error');
   }
@@ -1151,28 +1173,58 @@ document.addEventListener('click', event => {
   else if (action === 'reset-game') resetCloudGame();
 });
 
+function syncNewsModeFields(form) {
+  const general = form.elements.newsType?.value === 'general';
+  const targetMode = form.elements.changeMode?.value === 'target';
+  const percentFields = form.querySelector('[data-percent-fields]');
+  const targetFields = form.querySelector('[data-target-fields]');
+  if (!percentFields || !targetFields) return;
+  percentFields.classList.toggle('hidden', targetMode);
+  targetFields.classList.toggle('hidden', !targetMode);
+  percentFields.querySelectorAll('input, select').forEach(control => { control.disabled = general || targetMode; });
+  targetFields.querySelectorAll('input, select').forEach(control => { control.disabled = general || !targetMode; });
+}
+
+function syncNewsDirectionField(form) {
+  const percentInput = form.querySelector('[data-impact-input]');
+  if (!percentInput) return;
+  const general = form.elements.newsType?.value === 'general';
+  const targetMode = form.elements.changeMode?.value === 'target';
+  const neutral = form.elements.direction?.value === 'neutral';
+  percentInput.disabled = general || targetMode || neutral;
+  if (neutral) percentInput.value = '0';
+  else if (!general && !targetMode && Number(percentInput.value) <= 0) percentInput.value = '10';
+}
+
+function syncNewsTypeFields(form) {
+  const general = form.elements.newsType?.value === 'general';
+  const stockFields = form.querySelector('[data-stock-fields]');
+  if (!stockFields) return;
+  stockFields.classList.toggle('hidden', general);
+  stockFields.querySelectorAll('input, select').forEach(control => { control.disabled = general; });
+  if (form.elements.text) form.elements.text.required = general;
+  form.querySelector('[data-stock-news-help]')?.classList.toggle('hidden', general);
+  form.querySelector('[data-general-news-help]')?.classList.toggle('hidden', !general);
+  if (!general) {
+    syncNewsModeFields(form);
+    syncNewsDirectionField(form);
+  }
+}
+
 document.addEventListener('change', event => {
-  if (event.target.matches('[data-change-mode]')) {
-    const form = event.target.closest('form');
-    const targetMode = event.target.value === 'target';
-    const percentFields = form?.querySelector('[data-percent-fields]');
-    const targetFields = form?.querySelector('[data-target-fields]');
-    if (!percentFields || !targetFields) return;
-    percentFields.classList.toggle('hidden', targetMode);
-    targetFields.classList.toggle('hidden', !targetMode);
-    percentFields.querySelectorAll('input, select').forEach(control => { control.disabled = targetMode; });
-    targetFields.querySelectorAll('input, select').forEach(control => { control.disabled = !targetMode; });
+  const form = event.target.closest('form');
+  if (event.target.matches('[data-news-type]')) {
+    if (form) syncNewsTypeFields(form);
     return;
   }
-
-  if (!event.target.matches('[data-direction-select]')) return;
-  const form = event.target.closest('form');
-  const percentInput = form?.querySelector('[data-impact-input]');
-  if (!percentInput) return;
-  const neutral = event.target.value === 'neutral';
-  percentInput.disabled = neutral;
-  if (neutral) percentInput.value = '0';
-  else if (Number(percentInput.value) <= 0) percentInput.value = '10';
+  if (event.target.matches('[data-change-mode]')) {
+    if (form) {
+      syncNewsModeFields(form);
+      syncNewsDirectionField(form);
+    }
+    return;
+  }
+  if (event.target.matches('[data-direction-select]') && form) syncNewsDirectionField(form);
 });
 
 document.addEventListener('submit', event => {
