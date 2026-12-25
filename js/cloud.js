@@ -127,12 +127,21 @@
 
   async function transactAdminGame(mutator, allowCreate = true) {
     requireAdmin();
+    const gameRef = database.ref('game');
+    // A transaction updater can initially receive a cold local null even when
+    // the server already has /game. Seed its first pass from a fresh snapshot;
+    // if the server changed meanwhile, RTDB retries with its current value.
+    const initialSnapshot = await gameRef.get();
+    const initialGame = initialSnapshot.val();
+    let firstUpdate = true;
     let domainError = null;
     let resultValue;
-    const transaction = await database.ref('game').transaction(current => {
+    const transaction = await gameRef.transaction(current => {
       domainError = null;
       resultValue = undefined;
-      const base = current || (allowCreate ? newGame() : null);
+      const transactionCurrent = firstUpdate ? initialGame : current;
+      firstUpdate = false;
+      const base = transactionCurrent || (allowCreate ? newGame() : null);
       if (!base) {
         domainError = makeError('failed-precondition', 'Игра ещё не создана. Сначала войдите как администратор.');
         return;
